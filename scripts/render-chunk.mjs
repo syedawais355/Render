@@ -106,7 +106,8 @@ const renderSegment = async (i, [a, b], conc) => {
       // a near-lossless, fast-to-write intermediate: AV1 is made from it right after
       codec: "h264", crf: 12, x264Preset: "veryfast", pixelFormat: "yuv420p", imageFormat: "jpeg",
       jpegQuality: m.render.jpegQuality, muted: true, enforceAudioTrack: false, overwrite: true, concurrency: conc,
-      timeoutInMilliseconds: FRAME_TIMEOUT_MS, frameRange: [a, b], outputLocation: tmp,
+      timeoutInMilliseconds: segGl[i] === "angle" ? FRAME_TIMEOUT_MS : Math.max(FRAME_TIMEOUT_MS, 4 * (m.slowMs ?? 0)),
+      frameRange: [a, b], outputLocation: tmp,
       onProgress: ({ renderedFrames }) => { rendered = base + renderedFrames; report(`segment ${i + 1}/${segs.length}`); },
     });
     const p = frameCount(tmp);
@@ -169,7 +170,8 @@ for (let i = 0; i < segs.length; i++) {
   if (existsSync(av1File(i))) { rendered += b - a + 1; encoded += b - a + 1; continue; }  // a retried job keeps finished segments
   if (!existsSync(midFile(i))) {
     let ok = false;
-    for (const conc of [CONC, Math.max(1, Math.floor(CONC / 2)), 1]) {
+    const pages = segGl[i] === "angle" ? CONC : Math.min(CONC, 2);  // see preflight.mjs: 3D worlds are built on the CPU
+    for (const conc of [pages, Math.max(1, Math.floor(pages / 2)), 1]) {
       try {
         await renderSegment(i, segs[i], conc);
         ok = true;

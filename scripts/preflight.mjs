@@ -92,7 +92,7 @@ const worker = async () => {
       await r.renderStill({
         serveUrl, composition, frame: f, puppeteerInstance: await browserFor(gl), chromiumOptions: { gl }, inputProps: {},
         output: join(out, `${f}.jpg`), imageFormat: "jpeg", jpegQuality: 50, scale: SCALE,
-        timeoutInMilliseconds: Math.max(60000, 2 * limitOf(f)), // merely slow is reported as slow, not as a timeout
+        timeoutInMilliseconds: Math.max(60000, (glOf(f) === "angle" ? 2 : 4) * limitOf(f)), // merely slow is reported as slow, not as a timeout
       });
       times.push({ f, gl: glOf(f), ms: Date.now() - s });
     } catch (e) {
@@ -101,7 +101,9 @@ const worker = async () => {
     if (++done % 100 === 0) console.log(`  ${done}/${list.length} frames checked · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
 };
-await Promise.all(Array.from({ length: CONC }, worker));
+// without a GPU every page builds its whole 3D world on the CPU: four at once starve each other past any limit
+const pages = list.some((f) => glOf(f) !== "angle") ? Math.min(CONC, 2) : CONC;
+await Promise.all(Array.from({ length: pages }, worker));
 for (const b of browsers.values()) await (await b).close({ silent: true });
 rmSync(out, { recursive: true, force: true });
 
