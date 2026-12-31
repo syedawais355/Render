@@ -25,7 +25,7 @@ gh_replace_asset() {  # file, asset name: removes a copy left by an earlier try 
   gh_put_asset "$1" "$2"
 }
 
-# mark 03 50: chunk 03 is half done. A tiny file in the draft release that the laptop reads; never fails the job.
+# mark 03 50-7.1: chunk 03 is half done, at 7.1 frames a second. A tiny file in the draft release that the laptop reads; never fails the job.
 mark() {
   printf . > "$RUNNER_TEMP/mark"
   gh_put_asset "$RUNNER_TEMP/mark" "mark-$GITHUB_RUN_ID-$1-$2" 2>/dev/null || true

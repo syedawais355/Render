@@ -17,8 +17,9 @@ pid=$!
 while kill -0 "$pid" 2>/dev/null; do
   sleep 8
   pct=$(tr '\r' '\n' < "$RUNNER_TEMP/chunk-$CHUNK.log" | sed -nE "s/.*chunk $CHUNK +([0-9]+)%.*/\1/p" | tail -n 1 || true)
+  fps=$(tr '\r' '\n' < "$RUNNER_TEMP/chunk-$CHUNK.log" | sed -nE "s/.*chunk $CHUNK .* ([0-9]+(\.[0-9]+)?) fps.*/\1/p" | tail -n 1 || true)
   while [ -n "$MARKS" ] && [ "${pct:-0}" -ge "${MARKS%% *}" ]; do
-    mark "$CHUNK" "${MARKS%% *}"
+    mark "$CHUNK" "${MARKS%% *}-${fps:-0}"
     case "$MARKS" in *" "*) MARKS=${MARKS#* } ;; *) MARKS="" ;; esac
   done
 done
